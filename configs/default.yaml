@@ -1,0 +1,45 @@
+dataset:
+  input_path: data/raw/dataset.jsonl
+  preproc_out: data/preprocessed/claims.jsonl
+  gold_set: data/gold/gold.jsonl
+
+retrieval:
+  sbert_model: sentence-transformers/all-mpnet-base-v2   # ↑ Better semantic fidelity than MiniLM
+  top_k: 5                                               # ↑ More evidence candidates → better NLI
+  faiss_index_path: data/faiss.index
+  strong_sim: 0.70                                       # ↑ Stricter threshold → fewer false positives
+  weak_sim_low: 0.60
+
+nli:
+  model_name: cross-encoder/nli-roberta-large            # ↑ Stronger entailment/contradiction detection
+  entail_threshold: 0.65                                 # ↑ Stricter
+  contradiction_threshold: 0.75
+
+kg:
+  openie: true
+  triples_min_conf: 0.25                                 # ↑ Filter out noise from OpenIE
+
+pseudo_label:
+  w_sim: 0.40                                            # ↓ Slightly reduce sim reliance
+  w_nli: 0.35                                            # ↑ NLI is more reliable → increase weight
+  w_kg: 0.15
+  w_rules: 0.05
+  w_cf: 0.05
+  label_thresh: 0.55                                     # ↑ Slightly higher cutoff → cleaner labels
+
+training:
+  deberta_model: microsoft/deberta-v3-base
+  batch_size: 2
+  max_len: 256                                         # ↓ Safe for 4060 (VRAM ~8GB)
+  grad_accum_steps: 2                                    # ↑ Effective batch size = 12
+  lr: 1.5e-5                                             # ↓ More stable fine-tuning on noisy pseudo-labels
+  epochs: 5                                              # ↑ Train longer → let model adapt
+  fp16: true
+  seed: 42
+  warmup_ratio: 0.06                                     # ↑ Smoother LR ramp-up
+  weight_decay: 0.01                                     # ↑ Regularization
+
+meta:
+  xgb_n_estimators: 300                                  # ↑ More boosting rounds
+  xgb_lr: 0.03                                           # ↓ Smaller learning rate → generalization
+  xgb_max_depth: 7                                       # ↑ Slightly deeper trees
